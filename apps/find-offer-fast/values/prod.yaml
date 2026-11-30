@@ -1,19 +1,19 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/find-offer-fast-backend
-  revision: 0c9acbaf8a69b68ef0dd68db51f9e175234e64b4
-  sourceCommit: 9394f4e0dd4512e19bc8f81f598e3a70d4201a61
+  revision: 5f587002bd232683ba1b37097261e9232c978bef
+  sourceCommit: 56b9835c6720069249deacf66c9fbd93ca76778c
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/find-offer-fast-backend/actions/runs/45750642323
+  runUrl: https://github.com/anomaly51/find-offer-fast-backend/actions/runs/46496316828
   imageKeys:
   - images.api
 images:
   api:
     repository: harbor.internal.api-api-api.com/applications/find-offer-fast-api
-    tag: sha-9394f4e0dd45@sha256:215da8b45cb88646060fb92db3dceecb982e0988f1c4cd03412285a5836bfc57
+    tag: sha-56b9835c6720@sha256:d7679b438e9fcadcb57b110e63bfa5b320db15284b284c29156c137d48afa4a7
   postgres:
     repository: docker.io/library/postgres
-    tag: 15-alpine
+    tag: 17-alpine
 registry:
   server: harbor.internal.api-api-api.com
   vaultPath: apps/registry
@@ -23,7 +23,7 @@ vault:
   role: find-offer-fast
   envPath: apps/find-offer-fast/env
   refreshAfter: 1m
-hostname: find-offer-fast.api-api-api.com
+hostname: fof-api.api-api-api.com
 storage:
   className: nfs-csi
   postgresSize: 5Gi
