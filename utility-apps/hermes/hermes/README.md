@@ -129,16 +129,6 @@ Verify from Telegram: “List my connected Gmail accounts”, then “Show unrea
 messages for ACCOUNT”. Setup checks should only read profiles/labels; they should
 not send messages, mark mail read or change the mailbox.
 
-## Interviews Tracker
-
-The `interviews_tracker` MCP connection uses a dedicated, revocable
-`tracker:read` credential from `kv/apps/hermes`, field
-`INTERVIEWS_TRACKER_MCP_TOKEN`. **Prepare application** on the Tracker
-Vacancies page calls the internal Hermes API using OpenAI. This API platform
-loads only the Tracker MCP tools. Telegram continues to use its own tool policy.
-The Tracker authenticates to the internal API using the Vault field
-`APP_HERMES_DRAFT_KEY` in `kv/apps/interviews-tracker`.
-
 ## State and configuration
 
 The optional [Windows PC setup](windows-pc/README.md) connects Computer Use
