@@ -1,0 +1,12 @@
+# Data from the retired backend remains available for recovery.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: find-offer-fast-postgres
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.storage.className }}
+  resources:
+    requests: {storage: 5Gi}
