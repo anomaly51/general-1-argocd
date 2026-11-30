@@ -36,18 +36,10 @@ spec:
   destination:
     create: true
     name: find-offer-fast-env
-    labels:
-      rabbitmq.com/topology-operator: "true"
-    transformation:
-      templates:
-        username:
-          text: '{{ `{{- get .Secrets "RABBITMQ_USERNAME" -}}` }}'
-        password:
-          text: '{{ `{{- get .Secrets "RABBITMQ_PASSWORD" -}}` }}'
   rolloutRestartTargets:
     - {kind: Deployment, name: find-offer-fast-api}
-    - {kind: Deployment, name: find-offer-fast-worker}
-    - {kind: StatefulSet, name: find-offer-fast-postgres}
+    - {kind: Deployment, name: find-offer-fast-redis}
+    - {kind: StatefulSet, name: find-offer-fast-mobile-postgres}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret

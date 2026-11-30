@@ -1,0 +1,135 @@
+name: Verify and deploy Find Offer Fast mobile API
+on:
+  workflow_call:
+    inputs:
+      deploy:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  release:
+    runs-on: arc-runner-set
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: fof_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test-only
+        ports: [5432/tcp]
+        options: >-
+          --health-cmd "pg_isready -U test -d fof_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7.4-alpine
+        ports: [6379/tcp]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.5'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --frozen
+      - name: Verify real PostgreSQL and Redis workflows before publishing
+        env:
+          FOF_TEST_DATABASE_URL: postgresql+psycopg://test:test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fof_test
+          FOF_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+        run: |
+          uv run --frozen ruff check app tests
+          uv run --frozen pytest -q
+      - name: Authenticate using this workflow identity
+        id: vault
+        uses: hashicorp/vault-action@v3
+        with:
+          url: https://vault.internal.api-api-api.com
+          method: jwt
+          path: github
+          role: gitops-find-offer-fast
+          jwtGithubAudience: gitops-ci
+          exportEnv: false
+          secrets: |
+            kv/data/ci/harbor-applications username | HARBOR_USERNAME ;
+            kv/data/ci/harbor-applications password | HARBOR_PASSWORD ;
+            kv/data/ci/github-app app_id | APP_ID ;
+            kv/data/ci/github-app private_key | APP_PRIVATE_KEY ;
+            kv/data/ci/argocd-status token | ARGOCD_AUTH_TOKEN ;
+      - uses: docker/login-action@v3
+        with:
+          registry: harbor.internal.api-api-api.com
+          username: ${{ steps.vault.outputs.HARBOR_USERNAME }}
+          password: ${{ steps.vault.outputs.HARBOR_PASSWORD }}
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: remote
+          endpoint: tcp://arc-buildkit.arc-runners.svc.cluster.local:1234
+      - id: metadata
+        run: echo "tag=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+      - name: Build with persistent cluster BuildKit cache
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: harbor.internal.api-api-api.com/applications/find-offer-fast-api:${{ steps.metadata.outputs.tag }}
+          build-args: APP_VERSION=${{ steps.metadata.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Record immutable artifact
+        env:
+          IMAGE_TAG: ${{ steps.metadata.outputs.tag }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fof-release"
+          python3 - <<'PYCODE'
+          import json, os, pathlib, re
+          digest = os.environ['IMAGE_DIGEST']
+          assert re.fullmatch(r'sha256:[0-9a-f]{64}', digest)
+          pathlib.Path(os.environ['RUNNER_TEMP'], 'fof-release', 'image.json').write_text(json.dumps({
+              'key': 'images.api', 'repository': 'harbor.internal.api-api-api.com/applications/find-offer-fast-api',
+              'tag': os.environ['IMAGE_TAG'], 'digest': digest}))
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fof-release-image
+          path: ${{ runner.temp }}/fof-release/image.json
+          retention-days: 14
+      - name: Issue short-lived GitOps repository token
+        id: gitops-token
+        if: inputs.deploy
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ steps.vault.outputs.APP_ID }}
+          private-key: ${{ steps.vault.outputs.APP_PRIVATE_KEY }}
+          owner: anomaly51
+          repositories: general-1-argocd
+          permission-contents: write
+      - uses: actions/checkout@v4
+        if: inputs.deploy
+        with:
+          repository: anomaly51/general-1-argocd
+          ref: main
+          fetch-depth: 0
+          path: gitops
+          token: ${{ steps.gitops-token.outputs.token }}
+      - name: Commit image digest and wait for exact healthy rollout
+        if: inputs.deploy
+        working-directory: gitops
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARGOCD_SERVER: https://argocd.internal.api-api-api.com
+          ARGOCD_AUTH_TOKEN: ${{ steps.vault.outputs.ARGOCD_AUTH_TOKEN }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          uv run --no-project --with pyyaml==6.0.2 python .github/scripts/gitops_release.py publish --app find-offer-fast --environment prod --images "$RUNNER_TEMP/fof-release"
+          uv run --no-project --with pyyaml==6.0.2 python .github/scripts/argocd_release.py wait --app find-offer-fast --environment prod
