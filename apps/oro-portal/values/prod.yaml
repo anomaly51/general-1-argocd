@@ -2,7 +2,7 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/oro-portal
   # The chart is pinned independently from CI-published application images.
-  revision: b117c6206381497168802099012a68a191c80377
+  revision: 590b9694e6dd9a21f9a7ae857f7ad2095996c330
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
   # API stays at zero replicas until CI records the first real image digest.
