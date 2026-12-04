@@ -1,12 +1,15 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/oro-portal
-  # The chart is pinned independently from CI-published application images.
   revision: ecfd8dc8cdb4e20f229d9c1285f3609f0309f9e7
+  sourceCommit: 866777cbdd627286526b102bc2214af37bb6aff1
+  sourceBranch: main
+  runUrl: https://github.com/anomaly51/oro-portal/actions/runs/47412214781
+  imageKeys:
+  - image
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
-  # The first successful CI build replaces this bootstrap tag with a digest.
-  tag: bootstrap
+  tag: sha-866777cbdd62@sha256:3d2e4b250591283dc64e9890e4924763e7891b4083d585f8fcb0bb2991bd08d3
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 replicas: 1
 hostname: oro.api-api-api.com
@@ -26,22 +29,33 @@ storage:
   postgresSize: 5Gi
   backupSize: 10Gi
 backup:
-  schedule: "17 2 * * *"
+  schedule: 17 2 * * *
   timeZone: Europe/Kyiv
   suspend: true
   retentionDays: 30
-  # A Sync hook runs this same backup/restore pod once before public activation.
   validationRun: bootstrap-20261204
 networkPolicy:
   gatewayNamespace: kube-system
   gatewayPodLabel: traefik
 resources:
   api:
-    requests: {cpu: 50m, memory: 128Mi}
-    limits: {cpu: 500m, memory: 384Mi}
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
   postgres:
-    requests: {cpu: 25m, memory: 128Mi}
-    limits: {cpu: 500m, memory: 512Mi}
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
   backup:
-    requests: {cpu: 25m, memory: 128Mi}
-    limits: {cpu: 500m, memory: 512Mi}
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
