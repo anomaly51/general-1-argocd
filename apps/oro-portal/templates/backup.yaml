@@ -15,6 +15,16 @@ data:
       rm -f "$temporary"
     }
     trap cleanup EXIT HUP INT TERM
+    # New pod/service network rules can settle after the container starts.
+    attempt=0
+    until pg_isready --quiet; do
+      attempt=$((attempt + 1))
+      if [ "$attempt" -ge 60 ]; then
+        echo "Database did not become reachable before the backup deadline" >&2
+        exit 1
+      fi
+      sleep 2
+    done
     pg_dump --format=custom --no-owner --no-acl --file="$temporary"
     pg_restore --list "$temporary" >/dev/null
     # Verify an actual restore in an ephemeral local server with no TCP listener.
@@ -59,6 +69,12 @@ spec:
           restartPolicy: Never
           serviceAccountName: oro-portal
           automountServiceAccountToken: false
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

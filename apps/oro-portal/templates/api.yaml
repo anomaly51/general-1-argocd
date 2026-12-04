@@ -17,6 +17,12 @@ spec:
     spec:
       serviceAccountName: oro-portal
       automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
       imagePullSecrets: [{name: oro-portal-registry}]
       terminationGracePeriodSeconds: 30
       securityContext:
