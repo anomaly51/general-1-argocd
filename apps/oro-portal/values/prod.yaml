@@ -14,7 +14,7 @@ postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c487
 replicas: 1
 hostname: oro.api-api-api.com
 routes:
-  enabled: false
+  enabled: true
 vault:
   mount: kv
   authMount: kubernetes
@@ -31,9 +31,9 @@ storage:
 backup:
   schedule: 17 2 * * *
   timeZone: Europe/Kyiv
-  suspend: true
+  suspend: false
   retentionDays: 30
-  validationRun: bootstrap-20261204
+  validationRun: ""
 networkPolicy:
   gatewayNamespace: kube-system
   gatewayPodLabel: traefik
