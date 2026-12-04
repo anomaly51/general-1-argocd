@@ -2,7 +2,7 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/oro-portal
   # The chart is pinned independently from CI-published application images.
-  revision: 590b9694e6dd9a21f9a7ae857f7ad2095996c330
+  revision: ecfd8dc8cdb4e20f229d9c1285f3609f0309f9e7
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
   # The first successful CI build replaces this bootstrap tag with a digest.
