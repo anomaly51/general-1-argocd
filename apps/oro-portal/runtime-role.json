@@ -1,0 +1,9 @@
+{
+  "bound_service_account_names": ["oro-portal"],
+  "bound_service_account_namespaces": ["apps"],
+  "audience": "vault",
+  "token_policies": ["oro-portal"],
+  "token_no_default_policy": true,
+  "token_ttl": "10m",
+  "token_max_ttl": "1h"
+}

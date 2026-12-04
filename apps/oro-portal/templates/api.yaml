@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oro-portal
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "oro.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "oro.selector" (dict "root" . "component" "api") | nindent 8 }}
+    spec:
+      serviceAccountName: oro-portal
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: oro-portal-registry}]
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: portal
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          args:
+            - uvicorn
+            - app.main:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --proxy-headers
+            - --forwarded-allow-ips
+            - 10.42.0.0/16
+          env:
+            - {name: PORTAL_ENV, value: production}
+            - {name: PORTAL_ALLOWED_HOSTS, value: {{ .Values.hostname | quote }}}
+            - {name: PORTAL_ALLOWED_ORIGINS, value: {{ printf "https://%s" .Values.hostname | quote }}}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: DATABASE_URL}
+            - name: PORTAL_OWNER_EMAIL
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: PORTAL_OWNER_EMAIL}
+            - name: PORTAL_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: PORTAL_PASSWORD_HASH}
+            - name: PORTAL_MCP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: PORTAL_MCP_TOKEN, optional: true}
+          ports:
+            - {name: http, containerPort: 8000}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              httpHeaders: [{name: Host, value: {{ .Values.hostname | quote }}}]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              httpHeaders: [{name: Host, value: {{ .Values.hostname | quote }}}]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oro-portal
+spec:
+  selector:
+    {{- include "oro.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+{{- if .Values.routes.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: oro-portal
+spec:
+  parentRefs:
+    - {name: public, namespace: networking, sectionName: https}
+  hostnames: [{{ .Values.hostname | quote }}]
+  rules:
+    - matches:
+        - path: {type: Exact, value: /api/events/stream}
+      timeouts: {request: "0s", backendRequest: "0s"}
+      backendRefs:
+        - {name: oro-portal, port: 8000}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - {name: oro-portal, port: 8000}
+{{- end }}

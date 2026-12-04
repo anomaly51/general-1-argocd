@@ -1,0 +1,17 @@
+{
+  "role_type": "jwt",
+  "user_claim": "repository_id",
+  "bound_audiences": ["gitops-ci"],
+  "bound_claims_type": "string",
+  "bound_claims": {
+    "repository": "anomaly51/oro-portal",
+    "repository_id": "1483928822",
+    "ref": "refs/heads/main",
+    "event_name": "push",
+    "job_workflow_ref": "anomaly51/general-1-argocd/.github/workflows/build-and-stage.yaml@b117c6206381497168802099012a68a191c80377"
+  },
+  "token_policies": ["gitops-oro-portal"],
+  "token_no_default_policy": true,
+  "token_ttl": "10m",
+  "token_max_ttl": "30m"
+}

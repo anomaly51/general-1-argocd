@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oro-portal-postgres-init
+data:
+  10-create-app-role.sh: |
+    #!/bin/sh
+    set -eu
+    # psql quotes the password as an SQL literal; values never enter command logs.
+    psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+      --set=ON_ERROR_STOP=1 --set=app_password="$DATABASE_PASSWORD" <<'SQL'
+    SELECT format('CREATE ROLE oro LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE', :'app_password') \gexec
+    ALTER DATABASE oro OWNER TO oro;
+    GRANT ALL ON SCHEMA public TO oro;
+    SQL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oro-portal-postgres
+spec:
+  selector:
+    {{- include "oro.selector" (dict "root" . "component" "postgres") | nindent 4 }}
+  ports:
+    - {name: postgres, port: 5432, targetPort: postgres}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: oro-portal-postgres
+spec:
+  serviceName: oro-portal-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "oro.selector" (dict "root" . "component" "postgres") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "oro.selector" (dict "root" . "component" "postgres") | nindent 8 }}
+    spec:
+      serviceAccountName: oro-portal
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresImage | quote }}
+          env:
+            - {name: POSTGRES_DB, value: oro}
+            - {name: POSTGRES_USER, value: postgres}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: POSTGRES_PASSWORD}
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: DATABASE_PASSWORD}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          startupProbe:
+            exec: {command: [sh, -ec, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']}
+            periodSeconds: 5
+            failureThreshold: 120
+            timeoutSeconds: 3
+          readinessProbe:
+            exec: {command: [sh, -ec, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec: {command: [sh, -ec, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']}
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.resources.postgres | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: oro-portal-postgres}
+        - name: init
+          configMap: {name: oro-portal-postgres-init, defaultMode: 0555}
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

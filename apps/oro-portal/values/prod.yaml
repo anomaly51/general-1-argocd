@@ -1,0 +1,45 @@
+_release:
+  policy: prod-only
+  sourceRepository: anomaly51/oro-portal
+  # The chart is pinned independently from CI-published application images.
+  revision: b117c6206381497168802099012a68a191c80377
+image:
+  repository: harbor.internal.api-api-api.com/applications/oro-portal
+  # API stays at zero replicas until CI records the first real image digest.
+  tag: bootstrap
+postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+replicas: 0
+hostname: oro.api-api-api.com
+routes:
+  enabled: false
+vault:
+  mount: kv
+  authMount: kubernetes
+  role: oro-portal
+  envPath: apps/oro-portal/env
+  refreshAfter: 1m
+registry:
+  server: harbor.internal.api-api-api.com
+  vaultPath: apps/registry
+storage:
+  className: nfs-csi
+  postgresSize: 5Gi
+  backupSize: 10Gi
+backup:
+  schedule: "17 2 * * *"
+  timeZone: Europe/Kyiv
+  suspend: true
+  retentionDays: 30
+networkPolicy:
+  gatewayNamespace: kube-system
+  gatewayPodLabel: traefik
+resources:
+  api:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+  postgres:
+    requests: {cpu: 25m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  backup:
+    requests: {cpu: 25m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
