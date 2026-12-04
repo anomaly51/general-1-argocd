@@ -34,7 +34,7 @@ data:
     printf 'Restored and verified at %s\n' "$stamp" > "${archive}.verified"
     find /backups -maxdepth 1 -type f -name 'oro-*.dump*' -mtime +{{ .Values.backup.retentionDays }} -delete
     echo "Verified backup: oro-${stamp}.dump"
----
+{{ define "oro.backupCronJob" }}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -98,3 +98,21 @@ spec:
               emptyDir: {sizeLimit: 64Mi}
             - name: scripts
               configMap: {name: oro-portal-backup, defaultMode: 0555}
+{{ end }}
+---
+{{ include "oro.backupCronJob" . }}
+{{- if .Values.backup.validationRun }}
+{{- $backup := include "oro.backupCronJob" . | fromYaml }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: oro-portal-backup-{{ .Values.backup.validationRun }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  ttlSecondsAfterFinished: 604800
+  {{- toYaml $backup.spec.jobTemplate.spec | nindent 2 }}
+{{- end }}

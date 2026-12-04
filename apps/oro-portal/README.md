@@ -33,10 +33,16 @@ in the source repository, workflow, Helm values or container image.
 6. Commit `replicas: 1` while the route stays off. Check API startup and database
    readiness through read-only Kubernetes/Argo inspection. Use port forwarding for
    authenticated owner and bearer checks. Probes send the configured public Host.
+   Set `backup.validationRun` to a unique short suffix. Its wave-1 Sync hook uses
+   exactly the CronJob pod template, waits for the API and database, and verifies a
+   real retained-PVC dump by restoring it in an isolated ephemeral PostgreSQL.
 7. Commit `routes.enabled: true` and `backup.suspend: false` after the migrated data
    and authentication are verified. Check the public HTTPRoute is Accepted and
    ResolvedRefs, HTTPS works, anonymous reads fail, login works, and Argo reports
    Healthy/Synced at the recorded digest.
+   Clear `backup.validationRun` after its successful Job and dump/checksum/marker
+   are verified. The completed hook Job retains logs for seven days; future
+   verification runs use a fresh suffix and still deploy through GitOps.
 
 All Kubernetes resources are deployed through Argo/GitOps. Do not use `kubectl apply`,
 `kubectl create job`, manual scale, or edit live resources. Data import through an

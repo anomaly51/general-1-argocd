@@ -5,10 +5,10 @@ _release:
   revision: 590b9694e6dd9a21f9a7ae857f7ad2095996c330
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
-  # API stays at zero replicas until CI records the first real image digest.
+  # The first successful CI build replaces this bootstrap tag with a digest.
   tag: bootstrap
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-replicas: 0
+replicas: 1
 hostname: oro.api-api-api.com
 routes:
   enabled: false
@@ -30,6 +30,8 @@ backup:
   timeZone: Europe/Kyiv
   suspend: true
   retentionDays: 30
+  # A Sync hook runs this same backup/restore pod once before public activation.
+  validationRun: bootstrap-20261204
 networkPolicy:
   gatewayNamespace: kube-system
   gatewayPodLabel: traefik
