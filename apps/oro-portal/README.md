@@ -36,6 +36,10 @@ in the source repository, workflow, Helm values or container image.
    Set `backup.validationRun` to a unique short suffix. Its wave-1 Sync hook uses
    exactly the CronJob pod template, waits for the API and database, and verifies a
    real retained-PVC dump by restoring it in an isolated ephemeral PostgreSQL.
+   If this is the only values change, Argo may remain Synced because hooks do not
+   create a normal resource diff. After the generated Application contains the
+   committed suffix, request an Oro-only sync at its current pinned Git revision
+   through Argo CD to execute the hook.
 7. Commit `routes.enabled: true` and `backup.suspend: false` after the migrated data
    and authentication are verified. Check the public HTTPRoute is Accepted and
    ResolvedRefs, HTTPS works, anonymous reads fail, login works, and Argo reports
