@@ -38,6 +38,25 @@ data:
     export PGDATABASE=restorecheck
     pg_restore --exit-on-error --no-owner --no-acl --dbname=restorecheck "$temporary"
     psql -v ON_ERROR_STOP=1 -Atqc "SELECT 'entries=' || count(*) FROM entries; SELECT 'tasks=' || count(*) FROM tasks; SELECT 'events=' || count(*) FROM events;"
+    psql -v ON_ERROR_STOP=1 -At <<'SQL'
+    DO $verify$
+    DECLARE
+      invalid_files bigint;
+      restored_files bigint;
+    BEGIN
+      IF to_regclass('public.library_files') IS NOT NULL THEN
+        SELECT count(*) INTO invalid_files FROM public.library_files f
+        WHERE encode(pg_catalog.sha256(f.data), 'hex') <> f.sha256
+          OR octet_length(f.data) <> f.size_bytes;
+        IF invalid_files <> 0 THEN
+          RAISE EXCEPTION 'Restored library file integrity check failed';
+        END IF;
+        SELECT count(*) INTO restored_files FROM public.library_files;
+        RAISE NOTICE 'Restored library files verified: %', restored_files;
+      END IF;
+    END;
+    $verify$;
+    SQL
     pg_ctl -D /restore/data -m fast -w stop >/dev/null
     mv "$temporary" "$archive"
     sha256sum "$archive" > "${archive}.sha256"

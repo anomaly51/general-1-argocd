@@ -92,7 +92,7 @@ No `SESSION_SECRET` is needed; session tokens are hashed in PostgreSQL.
 
 ## Backups and recovery
 
-The dedicated database PVC (`5Gi`) and backup PVC (`10Gi`) use the existing
+The dedicated database PVC (`5Gi`) and backup PVC (`20Gi`) use the existing
 `nfs-csi` StorageClass, whose reclaim policy is Retain. Both claims also have
 `Delete=false,Prune=false`. Deleting the Application is not a data-deletion request.
 The database image is pinned to a PostgreSQL 17 Alpine digest.
@@ -102,13 +102,15 @@ At 02:17 Europe/Kyiv each day, the CronJob:
 - creates a consistent custom-format `pg_dump` using the application role;
 - restores it completely into an isolated PostgreSQL instance on `emptyDir`, with
   no TCP listener, and verifies the portal tables can be queried;
+- verifies SHA-256 and byte lengths for every restored library file, including
+  recoverable deleted files, before publishing a verified backup;
 - retains the dump, SHA-256 checksum, and `.verified` marker only after success;
 - deletes backups older than 30 days only after a fresh backup passes verification.
 
 Failed dumps/restores fail the Job and preserve prior verified backups. Review failed
 Jobs and the age of the newest `.verified` file. Both PVCs use the same NFS service;
 this protects against logical mistakes, and off-site NFS/VM backups remain necessary
-to recover from loss of that service. The 10Gi capacity is a request, not an NFS
+to recover from loss of that service. The 20Gi capacity is a request, not an NFS
 quota; monitor actual backup growth and resize through GitOps before it fills.
 
 For recovery, keep the public route off and API replicas zero in GitOps. Verify the

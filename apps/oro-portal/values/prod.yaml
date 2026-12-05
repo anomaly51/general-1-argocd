@@ -27,7 +27,7 @@ registry:
 storage:
   className: nfs-csi
   postgresSize: 5Gi
-  backupSize: 10Gi
+  backupSize: 20Gi
 backup:
   schedule: 17 2 * * *
   timeZone: Europe/Kyiv
@@ -43,8 +43,8 @@ resources:
       cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 384Mi
+      cpu: 1000m
+      memory: 768Mi
   postgres:
     requests:
       cpu: 25m
