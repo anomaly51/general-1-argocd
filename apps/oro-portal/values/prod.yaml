@@ -1,7 +1,7 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/oro-portal
-  revision: e2fd273eb623bcbd38cab205d6d064ab74bee1b0
+  revision: b309c1b9bf6832f2daeaf0804b70c8241c2e672f
   sourceCommit: b3d9d3e3d7015125a32bfced62cbe07e473a9cfd
   sourceBranch: main
   runUrl: https://github.com/anomaly51/oro-portal/actions/runs/47682152027
