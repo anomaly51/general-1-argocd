@@ -2,14 +2,14 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/oro-portal
   revision: e2fd273eb623bcbd38cab205d6d064ab74bee1b0
-  sourceCommit: a57de0d6f974928f31856f43d3c98a377cd5b59d
+  sourceCommit: b3d9d3e3d7015125a32bfced62cbe07e473a9cfd
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/oro-portal/actions/runs/47584954130
+  runUrl: https://github.com/anomaly51/oro-portal/actions/runs/47682152027
   imageKeys:
   - image
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
-  tag: sha-a57de0d6f974@sha256:ac08f2e38d6bbf134086687014937adfde45cbb91b593688209b2c761d881363
+  tag: sha-b3d9d3e3d701@sha256:488dffa50041a5a6cced13d22d34558ca381113004b6caef0a2e9171beb33357
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 replicas: 1
 hostname: oro.api-api-api.com
@@ -59,7 +59,6 @@ resources:
     limits:
       cpu: 500m
       memory: 512Mi
-
 googleOAuth:
   enabled: true
 oauthEgress:
