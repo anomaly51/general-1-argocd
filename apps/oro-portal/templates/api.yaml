@@ -1,3 +1,6 @@
+{{- if and .Values.googleOAuth.enabled (not .Values.oauthEgress.enabled) }}
+{{- fail "Google OAuth requires the app-scoped OAuth egress proxy" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -41,6 +44,7 @@ spec:
             - 0.0.0.0
             - --port
             - "8000"
+            - --no-access-log
             - --proxy-headers
             - --forwarded-allow-ips
             - 10.42.0.0/16
@@ -54,9 +58,21 @@ spec:
             - name: PORTAL_OWNER_EMAIL
               valueFrom:
                 secretKeyRef: {name: oro-portal-env, key: PORTAL_OWNER_EMAIL}
+            {{- if .Values.googleOAuth.enabled }}
+            - {name: PORTAL_AUTH_METHOD, value: google}
+            - {name: PORTAL_GOOGLE_REDIRECT_URI, value: {{ printf "https://%s/api/auth/google/callback" .Values.hostname | quote }}}
+            - {name: PORTAL_GOOGLE_HTTPS_PROXY, value: "http://oro-portal-oauth-egress:8080"}
+            - name: PORTAL_GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: PORTAL_GOOGLE_CLIENT_ID}
+            - name: PORTAL_GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: PORTAL_GOOGLE_CLIENT_SECRET}
+            {{- else }}
             - name: PORTAL_PASSWORD_HASH
               valueFrom:
                 secretKeyRef: {name: oro-portal-env, key: PORTAL_PASSWORD_HASH}
+            {{- end }}
             - name: PORTAL_MCP_TOKEN
               valueFrom:
                 secretKeyRef: {name: oro-portal-env, key: PORTAL_MCP_TOKEN, optional: true}

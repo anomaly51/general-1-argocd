@@ -59,3 +59,8 @@ resources:
     limits:
       cpu: 500m
       memory: 512Mi
+
+googleOAuth:
+  enabled: true
+oauthEgress:
+  enabled: true
