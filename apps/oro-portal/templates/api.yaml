@@ -1,5 +1,11 @@
 {{- $googleOAuth := .Values.googleOAuth | default dict }}
 {{- $oauthEgress := .Values.oauthEgress | default dict }}
+{{- $legacyHosts := .Values.legacyHostnames | default list }}
+{{- $allowedHosts := concat (list .Values.hostname) $legacyHosts }}
+{{- $allowedOrigins := list }}
+{{- range $allowedHosts }}
+{{- $allowedOrigins = append $allowedOrigins (printf "https://%s" .) }}
+{{- end }}
 {{- if and $googleOAuth.enabled (not $oauthEgress.enabled) }}
 {{- fail "Google OAuth requires the app-scoped OAuth egress proxy" }}
 {{- end }}
@@ -52,8 +58,8 @@ spec:
             - 10.42.0.0/16
           env:
             - {name: PORTAL_ENV, value: production}
-            - {name: PORTAL_ALLOWED_HOSTS, value: {{ .Values.hostname | quote }}}
-            - {name: PORTAL_ALLOWED_ORIGINS, value: {{ printf "https://%s" .Values.hostname | quote }}}
+            - {name: PORTAL_ALLOWED_HOSTS, value: {{ join "," $allowedHosts | quote }}}
+            - {name: PORTAL_ALLOWED_ORIGINS, value: {{ join "," $allowedOrigins | quote }}}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: {name: oro-portal-env, key: DATABASE_URL}
@@ -141,4 +147,37 @@ spec:
         - path: {type: PathPrefix, value: /}
       backendRefs:
         - {name: oro-portal, port: 8000}
+{{- end }}
+{{- if and .Values.routes.enabled $legacyHosts }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: oro-portal-legacy
+spec:
+  parentRefs:
+    - {name: public, namespace: networking, sectionName: https}
+  hostnames: {{ $legacyHosts | toJson }}
+  rules:
+    # OAuth must start on the callback host so its binding cookie is available.
+    - matches:
+        - path: {type: Exact, value: /api/auth/google/start}
+      filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, hostname: {{ .Values.hostname | quote }}, statusCode: 302}
+    - matches:
+        - path: {type: Exact, value: /api/events/stream}
+      timeouts: {request: "0s", backendRequest: "0s"}
+      backendRefs:
+        - {name: oro-portal, port: 8000}
+    # Installed Relay and MCP clients retain their existing API endpoint.
+    - matches:
+        - path: {type: PathPrefix, value: /api}
+      backendRefs:
+        - {name: oro-portal, port: 8000}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, hostname: {{ .Values.hostname | quote }}, statusCode: 302}
 {{- end }}
