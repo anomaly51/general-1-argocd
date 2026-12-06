@@ -10,6 +10,10 @@ _release:
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
   tag: sha-b3a09a46041f@sha256:443455db8601867c126bd1481b18201acc3a1ed9c5f3168753106cf1c845d722
+images:
+  transcription:
+    repository: harbor.internal.api-api-api.com/applications/oro-transcriber
+    tag: bootstrap
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 replicas: 1
 hostname: notes.api-api-api.com
@@ -65,3 +69,6 @@ googleOAuth:
   enabled: true
 oauthEgress:
   enabled: true
+transcription:
+  enabled: true
+  storageSize: 20Gi

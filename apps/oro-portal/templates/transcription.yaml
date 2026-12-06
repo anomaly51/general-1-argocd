@@ -1,0 +1,116 @@
+{{- $transcription := .Values.transcription | default dict }}
+{{- if $transcription.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: oro-portal-transcription-work
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: {{ .Values.storage.className }}
+  resources:
+    requests:
+      storage: {{ $transcription.storageSize | default "20Gi" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oro-portal-transcriber
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "oro.selector" (dict "root" . "component" "transcriber") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "oro.selector" (dict "root" . "component" "transcriber") | nindent 8 }}
+    spec:
+      serviceAccountName: oro-portal
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: oro-portal-registry}]
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: transcriber
+          image: "{{ .Values.images.transcription.repository }}:{{ .Values.images.transcription.tag }}"
+          command: [python, -m, app.transcription_worker]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: oro-portal-env, key: DATABASE_URL}
+            - {name: PORTAL_TRANSCRIPTION_ENABLED, value: "true"}
+            - {name: PORTAL_TRANSCRIPTION_DIRECTORY, value: /var/lib/notes-transcriptions}
+            - {name: PORTAL_TRANSCRIPTION_MAX_VIDEO_BYTES, value: "4294967296"}
+            - {name: PORTAL_TRANSCRIPTION_CHUNK_BYTES, value: "4194304"}
+            - {name: PORTAL_TRANSCRIPTION_MAX_PENDING, value: "3"}
+            - {name: PORTAL_TRANSCRIPTION_MAX_TEMP_BYTES, value: "17179869184"}
+            - {name: PORTAL_TRANSCRIPTION_UPLOAD_HOURS, value: "24"}
+            - {name: PORTAL_TRANSCRIPTION_LEASE_SECONDS, value: "120"}
+            - {name: PORTAL_TRANSCRIPTION_MODEL_PATH, value: /opt/whisper-small}
+            - {name: PORTAL_TRANSCRIPTION_CPU_THREADS, value: "2"}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: HF_HUB_DISABLE_TELEMETRY, value: "1"}
+            - {name: TRANSFORMERS_OFFLINE, value: "1"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            exec: {command: [python, -m, app.transcription_worker, --healthcheck]}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec: {command: [python, -m, app.transcription_worker, --healthcheck]}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec: {command: [python, -m, app.transcription_worker, --healthcheck]}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests: {cpu: "1", memory: 1280Mi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: transcription-work, mountPath: /var/lib/notes-transcriptions}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+        - name: transcription-work
+          persistentVolumeClaim: {claimName: oro-portal-transcription-work}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: oro-portal-transcriber
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "oro.selector" (dict "root" . "component" "transcriber") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "oro.selector" (dict "root" . "component" "postgres") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 5432}
+{{- end }}

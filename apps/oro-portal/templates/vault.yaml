@@ -39,6 +39,9 @@ spec:
   rolloutRestartTargets:
     - {kind: Deployment, name: oro-portal}
     - {kind: StatefulSet, name: oro-portal-postgres}
+    {{- if (.Values.transcription | default dict).enabled }}
+    - {kind: Deployment, name: oro-portal-transcriber}
+    {{- end }}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret

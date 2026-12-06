@@ -1,4 +1,5 @@
 {{- $oauthEgress := .Values.oauthEgress | default dict }}
+{{- $transcription := .Values.transcription | default dict }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -143,6 +144,11 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "oro.selector" (dict "root" . "component" "backup") | nindent 14 }}
+        {{- if $transcription.enabled }}
+        - podSelector:
+            matchLabels:
+              {{- include "oro.selector" (dict "root" . "component" "transcriber") | nindent 14 }}
+        {{- end }}
       ports:
         - {protocol: TCP, port: 5432}
 ---

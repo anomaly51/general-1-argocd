@@ -1,5 +1,6 @@
 {{- $googleOAuth := .Values.googleOAuth | default dict }}
 {{- $oauthEgress := .Values.oauthEgress | default dict }}
+{{- $transcription := .Values.transcription | default dict }}
 {{- $legacyHosts := .Values.legacyHostnames | default list }}
 {{- $allowedHosts := concat (list .Values.hostname) $legacyHosts }}
 {{- $allowedOrigins := list }}
@@ -40,6 +41,10 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        {{- if $transcription.enabled }}
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        {{- end }}
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: portal
@@ -60,6 +65,16 @@ spec:
             - {name: PORTAL_ENV, value: production}
             - {name: PORTAL_ALLOWED_HOSTS, value: {{ join "," $allowedHosts | quote }}}
             - {name: PORTAL_ALLOWED_ORIGINS, value: {{ join "," $allowedOrigins | quote }}}
+            {{- if $transcription.enabled }}
+            - {name: PORTAL_TRANSCRIPTION_ENABLED, value: "true"}
+            - {name: PORTAL_TRANSCRIPTION_DIRECTORY, value: /var/lib/notes-transcriptions}
+            - {name: PORTAL_TRANSCRIPTION_MAX_VIDEO_BYTES, value: "4294967296"}
+            - {name: PORTAL_TRANSCRIPTION_CHUNK_BYTES, value: "4194304"}
+            - {name: PORTAL_TRANSCRIPTION_MAX_PENDING, value: "3"}
+            - {name: PORTAL_TRANSCRIPTION_MAX_TEMP_BYTES, value: "17179869184"}
+            - {name: PORTAL_TRANSCRIPTION_UPLOAD_HOURS, value: "24"}
+            - {name: PORTAL_TRANSCRIPTION_LEASE_SECONDS, value: "120"}
+            {{- end }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: {name: oro-portal-env, key: DATABASE_URL}
@@ -114,9 +129,16 @@ spec:
             {{- toYaml .Values.resources.api | nindent 12 }}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
+            {{- if $transcription.enabled }}
+            - {name: transcription-work, mountPath: /var/lib/notes-transcriptions}
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {sizeLimit: 128Mi}
+        {{- if $transcription.enabled }}
+        - name: transcription-work
+          persistentVolumeClaim: {claimName: oro-portal-transcription-work}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service
