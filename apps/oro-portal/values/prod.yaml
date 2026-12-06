@@ -2,19 +2,19 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/oro-portal
   revision: 49831860ff44081f3ee0439486e0a16dafa29577
-  sourceCommit: 2bd5861eccfd0a8ea79c47b2f08844f5b7b54bcd
+  sourceCommit: eee90f6315d39b56fc9be5b6f8c94cf0600905e9
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/oro-portal/actions/runs/47714355560
+  runUrl: https://github.com/anomaly51/oro-portal/actions/runs/47716194181
   imageKeys:
   - image
   - images.transcription
 image:
   repository: harbor.internal.api-api-api.com/applications/oro-portal
-  tag: sha-2bd5861eccfd@sha256:b0d1c57e68ebca33aa9253288734d2d8ac6d44edcd2b26bc458d7abbc02309c3
+  tag: sha-eee90f6315d3@sha256:1cfdb7c903c310c432cc470167f75e0ebef5b8ae5c731695d06387e952e4b37a
 images:
   transcription:
     repository: harbor.internal.api-api-api.com/applications/oro-transcriber
-    tag: sha-2bd5861eccfd@sha256:8c132bba2fdda4296f822fd20eae1ca38cff5df895d78b9724edb183c7cb2c3b
+    tag: sha-eee90f6315d3@sha256:b43ab1818207381b2ac6c3cef0300a6183c16607ef3051570558b10587e1dce2
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 replicas: 1
 hostname: notes.api-api-api.com
