@@ -1,4 +1,6 @@
-{{- if and .Values.googleOAuth.enabled (not .Values.oauthEgress.enabled) }}
+{{- $googleOAuth := .Values.googleOAuth | default dict }}
+{{- $oauthEgress := .Values.oauthEgress | default dict }}
+{{- if and $googleOAuth.enabled (not $oauthEgress.enabled) }}
 {{- fail "Google OAuth requires the app-scoped OAuth egress proxy" }}
 {{- end }}
 apiVersion: apps/v1
@@ -58,7 +60,7 @@ spec:
             - name: PORTAL_OWNER_EMAIL
               valueFrom:
                 secretKeyRef: {name: oro-portal-env, key: PORTAL_OWNER_EMAIL}
-            {{- if .Values.googleOAuth.enabled }}
+            {{- if $googleOAuth.enabled }}
             - {name: PORTAL_AUTH_METHOD, value: google}
             - {name: PORTAL_GOOGLE_REDIRECT_URI, value: {{ printf "https://%s/api/auth/google/callback" .Values.hostname | quote }}}
             - {name: PORTAL_GOOGLE_HTTPS_PROXY, value: "http://oro-portal-oauth-egress:8080"}
