@@ -1,0 +1,5 @@
+apiVersion: v2
+name: happier
+description: Public HTTPS route to the standalone Happier VM
+type: application
+version: 0.1.0
