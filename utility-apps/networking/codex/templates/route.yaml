@@ -3,29 +3,77 @@ kind: Service
 metadata:
   name: codex
 spec:
+  selector:
+    app.kubernetes.io/name: codex-proxy
   ports:
     - name: http
-      port: 3006
-      targetPort: 3006
-      protocol: TCP
+      port: 80
+      targetPort: http
 ---
-apiVersion: discovery.k8s.io/v1
-kind: EndpointSlice
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: codex-vm
-  labels:
-    kubernetes.io/service-name: codex
-    endpointslice.kubernetes.io/managed-by: gitops
-addressType: IPv4
-ports:
-  - name: http
-    protocol: TCP
-    port: {{ .Values.upstream.port }}
-endpoints:
-  - addresses:
-      - {{ .Values.upstream.address | quote }}
-    conditions:
-      ready: true
+  name: codex-proxy
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codex-proxy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: codex-proxy
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: proxy
+          image: {{ .Values.image | quote }}
+          command: [nginx, -c, /etc/codex/nginx.conf, -g, "daemon off;"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/codex
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: codex-proxy
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -41,4 +89,4 @@ spec:
   rules:
     - backendRefs:
         - name: codex
-          port: 3006
+          port: 80
