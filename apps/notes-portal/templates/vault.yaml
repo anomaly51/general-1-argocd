@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notes-portal
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: notes-portal
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  method: kubernetes
+  mount: {{ .Values.vault.authMount }}
+  kubernetes:
+    role: {{ .Values.vault.role }}
+    serviceAccount: notes-portal
+    audiences: [vault]
+    tokenExpirationSeconds: 600
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: notes-portal-env
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: notes-portal
+  mount: {{ .Values.vault.mount }}
+  type: kv-v2
+  path: {{ .Values.vault.envPath }}
+  refreshAfter: {{ .Values.vault.refreshAfter }}
+  destination:
+    create: true
+    name: notes-portal-env
+  rolloutRestartTargets:
+    - {kind: Deployment, name: notes-portal}
+    - {kind: StatefulSet, name: notes-portal-postgres}
+    {{- if (.Values.transcription | default dict).enabled }}
+    - {kind: Deployment, name: notes-portal-transcriber}
+    {{- end }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: notes-portal-registry
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: notes-portal
+  mount: {{ .Values.vault.mount }}
+  type: kv-v2
+  path: {{ .Values.registry.vaultPath }}
+  refreshAfter: 1h
+  destination:
+    create: true
+    name: notes-portal-registry
+    type: kubernetes.io/dockerconfigjson
+    transformation:
+      excludes: [".*"]
+      templates:
+        .dockerconfigjson:
+          text: |
+            {"auths":{"{{ .Values.registry.server }}":{"username":"{{ `{{ get .Secrets "username" }}` }}","password":"{{ `{{ get .Secrets "password" }}` }}"}}}

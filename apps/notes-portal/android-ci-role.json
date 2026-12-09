@@ -1,0 +1,17 @@
+{
+  "role_type": "jwt",
+  "user_claim": "repository_id",
+  "bound_audiences": ["gitops-ci"],
+  "bound_claims_type": "string",
+  "bound_claims": {
+    "repository": "anomaly51/notes-portal",
+    "repository_id": "1483928822",
+    "ref": "refs/heads/main",
+    "event_name": ["push", "workflow_dispatch"],
+    "workflow_ref": "anomaly51/notes-portal/.github/workflows/android.yaml@refs/heads/main"
+  },
+  "token_policies": ["gitops-notes-portal-android"],
+  "token_no_default_policy": true,
+  "token_ttl": "10m",
+  "token_max_ttl": "15m"
+}

@@ -1,0 +1,205 @@
+{{- $googleOAuth := .Values.googleOAuth | default dict }}
+{{- $oauthEgress := .Values.oauthEgress | default dict }}
+{{- $transcription := .Values.transcription | default dict }}
+{{- $legacyHosts := .Values.legacyHostnames | default list }}
+{{- $allowedHosts := concat (list .Values.hostname) $legacyHosts }}
+{{- $allowedOrigins := list }}
+{{- range $allowedHosts }}
+{{- $allowedOrigins = append $allowedOrigins (printf "https://%s" .) }}
+{{- end }}
+{{- if and $googleOAuth.enabled (not $oauthEgress.enabled) }}
+{{- fail "Google OAuth requires the app-scoped OAuth egress proxy" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-portal
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "notes.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "notes.selector" (dict "root" . "component" "api") | nindent 8 }}
+    spec:
+      serviceAccountName: notes-portal
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      imagePullSecrets: [{name: notes-portal-registry}]
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        {{- if $transcription.enabled }}
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        {{- end }}
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: portal
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          args:
+            - uvicorn
+            - app.main:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --no-access-log
+            - --proxy-headers
+            - --forwarded-allow-ips
+            - 10.42.0.0/16
+          env:
+            - {name: PORTAL_ENV, value: production}
+            - {name: PORTAL_ALLOWED_HOSTS, value: {{ join "," $allowedHosts | quote }}}
+            - {name: PORTAL_ALLOWED_ORIGINS, value: {{ join "," $allowedOrigins | quote }}}
+            {{- if $transcription.enabled }}
+            - {name: PORTAL_TRANSCRIPTION_ENABLED, value: "true"}
+            - {name: PORTAL_TRANSCRIPTION_DIRECTORY, value: /var/lib/notes-transcriptions}
+            - {name: PORTAL_TRANSCRIPTION_MAX_VIDEO_BYTES, value: "4294967296"}
+            - {name: PORTAL_TRANSCRIPTION_CHUNK_BYTES, value: "4194304"}
+            - {name: PORTAL_TRANSCRIPTION_MAX_PENDING, value: "3"}
+            - {name: PORTAL_TRANSCRIPTION_MAX_TEMP_BYTES, value: "17179869184"}
+            - {name: PORTAL_TRANSCRIPTION_UPLOAD_HOURS, value: "24"}
+            - {name: PORTAL_TRANSCRIPTION_LEASE_SECONDS, value: "120"}
+            {{- end }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: DATABASE_URL}
+            - name: PORTAL_OWNER_EMAIL
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: PORTAL_OWNER_EMAIL}
+            {{- if $googleOAuth.enabled }}
+            - {name: PORTAL_AUTH_METHOD, value: google}
+            - {name: PORTAL_GOOGLE_REDIRECT_URI, value: {{ printf "https://%s/api/auth/google/callback" .Values.hostname | quote }}}
+            - {name: PORTAL_GOOGLE_HTTPS_PROXY, value: "http://notes-portal-oauth-egress:8080"}
+            - name: PORTAL_GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: PORTAL_GOOGLE_CLIENT_ID}
+            - name: PORTAL_GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: PORTAL_GOOGLE_CLIENT_SECRET}
+            {{- else }}
+            - name: PORTAL_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: PORTAL_PASSWORD_HASH}
+            {{- end }}
+            - name: PORTAL_MCP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: PORTAL_MCP_TOKEN, optional: true}
+          ports:
+            - {name: http, containerPort: 8000}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              httpHeaders: [{name: Host, value: {{ .Values.hostname | quote }}}]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              httpHeaders: [{name: Host, value: {{ .Values.hostname | quote }}}]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if $transcription.enabled }}
+            - {name: transcription-work, mountPath: /var/lib/notes-transcriptions}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+        {{- if $transcription.enabled }}
+        - name: transcription-work
+          persistentVolumeClaim: {claimName: notes-portal-transcription-work}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-portal
+spec:
+  selector:
+    {{- include "notes.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+{{- if .Values.routes.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: notes-portal
+spec:
+  parentRefs:
+    - {name: public, namespace: networking, sectionName: https}
+  hostnames: [{{ .Values.hostname | quote }}]
+  rules:
+    - matches:
+        - path: {type: Exact, value: /api/events/stream}
+      timeouts: {request: "0s", backendRequest: "0s"}
+      backendRefs:
+        - {name: notes-portal, port: 8000}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - {name: notes-portal, port: 8000}
+{{- end }}
+{{- if and .Values.routes.enabled $legacyHosts }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: notes-portal-legacy
+spec:
+  parentRefs:
+    - {name: public, namespace: networking, sectionName: https}
+  hostnames: {{ $legacyHosts | toJson }}
+  rules:
+    # OAuth must start on the callback host so its binding cookie is available.
+    - matches:
+        - path: {type: Exact, value: /api/auth/google/start}
+      filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, hostname: {{ .Values.hostname | quote }}, statusCode: 302}
+    - matches:
+        - path: {type: Exact, value: /api/events/stream}
+      timeouts: {request: "0s", backendRequest: "0s"}
+      backendRefs:
+        - {name: notes-portal, port: 8000}
+    # Installed Relay and MCP clients retain their existing API endpoint.
+    - matches:
+        - path: {type: PathPrefix, value: /api}
+      backendRefs:
+        - {name: notes-portal, port: 8000}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, hostname: {{ .Values.hostname | quote }}, statusCode: 302}
+{{- end }}

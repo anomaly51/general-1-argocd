@@ -1,0 +1,73 @@
+{{- $oauthEgress := .Values.oauthEgress | default dict }}
+{{- if $oauthEgress.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-portal-oauth-egress
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "notes.selector" (dict "root" . "component" "oauth-egress") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "notes.selector" (dict "root" . "component" "oauth-egress") | nindent 8 }}
+    spec:
+      serviceAccountName: notes-portal
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      imagePullSecrets: [{name: notes-portal-registry}]
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: google-connect
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, app.oauth_egress_proxy]
+          ports:
+            - {name: connect, containerPort: 8080}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            tcpSocket: {port: connect}
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket: {port: connect}
+            periodSeconds: 10
+            timeoutSeconds: 2
+          livenessProbe:
+            tcpSocket: {port: connect}
+            periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-portal-oauth-egress
+spec:
+  selector:
+    {{- include "notes.selector" (dict "root" . "component" "oauth-egress") | nindent 4 }}
+  ports:
+    - {name: connect, port: 8080, targetPort: connect}
+{{- end }}
