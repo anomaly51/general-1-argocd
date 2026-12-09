@@ -1,0 +1,16 @@
+{{- range $name, $size := dict "postgres" .Values.storage.postgresSize "backups" .Values.storage.backupSize }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: expenses-{{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ $.Values.storage.className }}
+  resources:
+    requests:
+      storage: {{ $size }}
+{{- end }}

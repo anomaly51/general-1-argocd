@@ -1,0 +1,47 @@
+_release:
+  policy: prod-only
+  sourceRepository: anomaly51/expenses
+  # The chart is pinned independently from CI-published application images.
+  revision: CHART_REVISION
+image:
+  repository: harbor.internal.api-api-api.com/applications/expenses
+  # API stays at zero replicas until CI records the first real image digest.
+  tag: bootstrap
+postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+replicas: 0
+hostname: expenses.api-api-api.com
+routes:
+  enabled: false
+googleClientId: 303076223292-v30ksnualnq7qmjsdj7dl41jg9dvo61c.apps.googleusercontent.com
+vault:
+  mount: kv
+  authMount: kubernetes
+  role: expenses
+  envPath: apps/expenses/env
+  refreshAfter: 1m
+registry:
+  server: harbor.internal.api-api-api.com
+  vaultPath: apps/registry
+storage:
+  className: nfs-csi
+  postgresSize: 2Gi
+  backupSize: 5Gi
+backup:
+  schedule: 37 2 * * *
+  timeZone: Europe/Kyiv
+  suspend: true
+  retentionDays: 30
+  validationRun: ''
+networkPolicy:
+  gatewayNamespace: kube-system
+  gatewayPodLabel: traefik
+resources:
+  api:
+    requests: {cpu: 25m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+  postgres:
+    requests: {cpu: 25m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+  backup:
+    requests: {cpu: 25m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 384Mi}
