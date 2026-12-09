@@ -6,6 +6,11 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   instances: 2
+  # The operator default reserves 1700Mi; each instance uses ~710Mi. The
+  # limit (which sizes the JVM heap) stays at the operator's 2Gi.
+  resources:
+    requests: {memory: 1024Mi}
+    limits: {memory: 2Gi}
   db:
     vendor: postgres
     host: postgres-rw

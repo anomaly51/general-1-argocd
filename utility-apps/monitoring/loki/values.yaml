@@ -43,7 +43,8 @@ loki:
     extraEnvFrom:
       - secretRef: {name: loki-s3}
     resources:
-      requests: {cpu: 100m, memory: 512Mi}
+      # Uses ~80Mi; the 1Gi limit still covers bursts.
+      requests: {cpu: 100m, memory: 192Mi}
       limits: {cpu: "1", memory: 1Gi}
     persistence:
       storageClass: local-path
