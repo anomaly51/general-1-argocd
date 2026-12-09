@@ -34,7 +34,7 @@ backup:
   timeZone: Europe/Kyiv
   suspend: false
   retentionDays: 30
-  validationRun: v1
+  validationRun: ''
 networkPolicy:
   gatewayNamespace: kube-system
   gatewayPodLabel: traefik
