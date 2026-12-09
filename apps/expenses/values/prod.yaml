@@ -2,7 +2,7 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/expenses
   # The chart is pinned independently from CI-published application images.
-  revision: CHART_REVISION
+  revision: 217af95dbeb5d8db3ea37625a5d637cf2310396f
 image:
   repository: harbor.internal.api-api-api.com/applications/expenses
   # API stays at zero replicas until CI records the first real image digest.
