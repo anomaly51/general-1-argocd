@@ -1,7 +1,7 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/notes-portal
-  revision: aa9e90d68957d0c27a8b641ffa016fd0edbe9afe
+  revision: e3f54979615476d49e7cdaa017b5de5925c46b73
   sourceCommit: 2223e85e0a037fde33f948f02021f269c9aeda12
   sourceBranch: main
   runUrl: https://github.com/anomaly51/notes-portal/actions/runs/47819015198
