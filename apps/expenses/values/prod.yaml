@@ -14,7 +14,7 @@ postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c487
 replicas: 1
 hostname: expenses.api-api-api.com
 routes:
-  enabled: false
+  enabled: true
 googleClientId: 303076223292-v30ksnualnq7qmjsdj7dl41jg9dvo61c.apps.googleusercontent.com
 vault:
   mount: kv
@@ -32,9 +32,9 @@ storage:
 backup:
   schedule: 37 2 * * *
   timeZone: Europe/Kyiv
-  suspend: true
+  suspend: false
   retentionDays: 30
-  validationRun: ''
+  validationRun: v1
 networkPolicy:
   gatewayNamespace: kube-system
   gatewayPodLabel: traefik
