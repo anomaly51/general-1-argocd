@@ -25,7 +25,7 @@ role bound to `arc-runners/vault-secrets` with read access to that path.
 Connect Buildx with `driver: remote` and
 `endpoint: tcp://arc-buildkit.arc-runners.svc.cluster.local:1234`.
 The builder keeps its existing 30Gi cache PVC on `general-1-worker-3`.
-Runner pods use `general-1-worker-2`; each runner plus DinD has a combined
+Runner pods use `general-1-worker-2` (the small listener pod is not pinned); each runner plus DinD has a combined
 1Gi memory limit. The builder has a 2Gi limit and runs at most two builds in
 parallel. More jobs can queue build work without creating another builder.
 
