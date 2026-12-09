@@ -16,7 +16,7 @@ images:
     repository: harbor.internal.api-api-api.com/applications/oro-transcriber
     tag: sha-2223e85e0a03@sha256:2f5e2f030421f859b8e729b5560d11963ced6ae7348e65ecd5d7bd38ac6cfcf0
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-replicas: 1
+replicas: 0
 hostname: notes.api-api-api.com
 legacyHostnames:
 - oro.api-api-api.com
