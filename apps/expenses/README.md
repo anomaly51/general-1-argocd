@@ -5,7 +5,7 @@ namespace `apps`. FastAPI backend of the «Траты» Android app: Google sign
 card and cash expenses, NBU exchange rates. Source repository:
 `https://github.com/anomaly51/expenses` (private), policy `prod-only`.
 
-The bootstrap follows `apps/oro-portal/README.md`: Vault policies and roles,
+The bootstrap follows `apps/notes-portal/README.md`: Vault policies and roles,
 `kv/apps/expenses/env`, chart commit plus a second commit pinning `_release.revision`,
 `EXPENSES_DEPLOY_ENABLED=true` in the source repository, then `replicas: 1`, data
 import, and finally `routes.enabled: true` with `backup.suspend: false`.
@@ -33,5 +33,5 @@ only PostgreSQL and public HTTPS (Google token keys, `bank.gov.ua` rates, OpenAI
 
 ## Backups
 
-Same verified dump as Oro: 02:37 Europe/Kyiv, restored into an isolated PostgreSQL
+Same verified dump as Notes: 02:37 Europe/Kyiv, restored into an isolated PostgreSQL
 before it is kept, 30 days retention, `nfs-csi` PVCs with `Delete=false,Prune=false`.
