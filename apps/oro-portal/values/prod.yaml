@@ -21,7 +21,7 @@ hostname: notes.api-api-api.com
 legacyHostnames:
 - oro.api-api-api.com
 routes:
-  enabled: true
+  enabled: false
 vault:
   mount: kv
   authMount: kubernetes

@@ -16,11 +16,11 @@ images:
     repository: harbor.internal.api-api-api.com/applications/notes-transcriber
     tag: sha-2223e85e0a03@sha256:2f5e2f030421f859b8e729b5560d11963ced6ae7348e65ecd5d7bd38ac6cfcf0
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-replicas: 0
+replicas: 1
 hostname: notes.api-api-api.com
 legacyHostnames: []
 routes:
-  enabled: false
+  enabled: true
 vault:
   mount: kv
   authMount: kubernetes
@@ -37,7 +37,7 @@ storage:
 backup:
   schedule: 17 2 * * *
   timeZone: Europe/Kyiv
-  suspend: true
+  suspend: false
   retentionDays: 30
   validationRun: ''
 networkPolicy:
@@ -70,5 +70,5 @@ googleOAuth:
 oauthEgress:
   enabled: true
 transcription:
-  enabled: false
+  enabled: true
   storageSize: 20Gi
