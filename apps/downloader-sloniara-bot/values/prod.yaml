@@ -1,7 +1,7 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/downloader_sloniara_bot
-  revision: ccd32793828376539a29048135f6069da9994d6e
+  revision: a4064b2519bd3d01a320a48e1abb0cbe9aa9a02c
   sourceCommit: 6c902174be562f6ce4e1bb87c80db0fcd8c98b72
   sourceBranch: main
   runUrl: https://github.com/anomaly51/downloader_sloniara_bot/actions/runs/36565646694
