@@ -54,6 +54,10 @@ spec:
             - name: OPENAI_API_KEY
               valueFrom:
                 secretKeyRef: {name: expenses-env, key: OPENAI_API_KEY, optional: true}
+            # The in-app assistant: a Claude subscription token from `claude setup-token`.
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: expenses-env, key: CLAUDE_CODE_OAUTH_TOKEN, optional: true}
           ports:
             - {name: http, containerPort: 8000}
           securityContext:
@@ -80,7 +84,7 @@ spec:
             - {name: tmp, mountPath: /tmp}
       volumes:
         - name: tmp
-          emptyDir: {sizeLimit: 128Mi}
+          emptyDir: {sizeLimit: 512Mi}
 ---
 apiVersion: v1
 kind: Service

@@ -27,6 +27,7 @@ vault write auth/github/role/gitops-expenses @apps/expenses/ci-role.json
 | `DATABASE_PASSWORD` | Non-superuser `expenses` role; also the dump reader |
 | `DATABASE_URL` | `postgresql://expenses:<URL-encoded DATABASE_PASSWORD>@expenses-postgres:5432/expenses` |
 | `OPENAI_API_KEY` | Optional; enables cloud voice transcription |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Optional; the owner's Claude subscription token (`claude setup-token`) for the in-app assistant |
 
 `GOOGLE_CLIENT_ID` is the public web client ID and lives in values. The API reaches
 only PostgreSQL and public HTTPS (Google token keys, `bank.gov.ua` rates, OpenAI).
