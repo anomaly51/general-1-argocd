@@ -3,6 +3,14 @@ cert-manager:
     enabled: true
   prometheus:
     enabled: false
+  # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
   resources:
     requests:
       cpu: 10m
@@ -11,6 +19,14 @@ cert-manager:
       cpu: 100m
       memory: 128Mi
   webhook:
+    # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     resources:
       requests:
         cpu: 10m
@@ -19,6 +35,14 @@ cert-manager:
         cpu: 100m
         memory: 64Mi
   cainjector:
+    # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     resources:
       requests:
         cpu: 10m
@@ -26,3 +50,12 @@ cert-manager:
       limits:
         cpu: 100m
         memory: 128Mi
+  startupapicheck:
+    # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist

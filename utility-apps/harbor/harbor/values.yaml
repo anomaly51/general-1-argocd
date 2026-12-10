@@ -36,6 +36,14 @@ harbor:
     enabled: false
 
   nginx:
+    # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     livenessProbe:
       initialDelaySeconds: 300
       periodSeconds: 10
@@ -57,6 +65,14 @@ harbor:
         memory: 256Mi
 
   portal:
+    # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     resources:
       requests:
         cpu: 10m
@@ -66,6 +82,14 @@ harbor:
         memory: 128Mi
 
   core:
+    # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     existingSecret: harbor-credentials
     existingXsrfSecret: harbor-credentials
     existingXsrfSecretKey: CSRF_KEY
