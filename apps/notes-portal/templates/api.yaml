@@ -103,6 +103,9 @@ spec:
             - name: PORTAL_ANTHROPIC_API_KEY
               valueFrom:
                 secretKeyRef: {name: notes-portal-env, key: PORTAL_ANTHROPIC_API_KEY, optional: true}
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: notes-portal-env, key: CLAUDE_CODE_OAUTH_TOKEN, optional: true}
           ports:
             - {name: http, containerPort: 8000}
           securityContext:
