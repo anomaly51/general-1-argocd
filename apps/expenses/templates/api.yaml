@@ -58,13 +58,6 @@ spec:
             - name: CLAUDE_CODE_OAUTH_TOKEN
               valueFrom:
                 secretKeyRef: {name: expenses-env, key: CLAUDE_CODE_OAUTH_TOKEN, optional: true}
-            # Claude Code's MCP endpoint (/mcp): the bearer token, and the email of the account it opens.
-            - name: EXPENSES_MCP_TOKEN
-              valueFrom:
-                secretKeyRef: {name: expenses-env, key: EXPENSES_MCP_TOKEN, optional: true}
-            - name: EXPENSES_MCP_EMAIL
-              valueFrom:
-                secretKeyRef: {name: expenses-env, key: EXPENSES_MCP_EMAIL, optional: true}
           ports:
             - {name: http, containerPort: 8000}
           securityContext:
