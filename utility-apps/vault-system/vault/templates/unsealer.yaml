@@ -1,0 +1,98 @@
+# Auto-unseal for the single Shamir-sealed Vault pod.
+#
+# Vault keeps its master key only in memory, so every restart of vault-0
+# leaves it sealed. This small loop unseals it with the key from the
+# Secret `vault-unseal-key` (key `key`). The Secret is created by hand from
+# the owner's keychain and is never stored in git:
+#
+#   security find-generic-password -s general-1-vault-unseal-key -w \
+#     | kubectl -n vault-system create secret generic vault-unseal-key \
+#         --from-file=key=/dev/stdin
+#
+# Trade-off (accepted for this learning cluster): anyone who can read
+# Secrets in vault-system can unseal Vault.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-unsealer
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault-unsealer
+  labels:
+    app.kubernetes.io/name: vault-unsealer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vault-unsealer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vault-unsealer
+    spec:
+      serviceAccountName: vault-unsealer
+      automountServiceAccountToken: false
+      # Off the control plane: general-1-master-1 is memory-starved.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: unsealer
+          image: hashicorp/vault:2.0.3
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                for pod in $VAULT_PODS; do
+                  addr="http://$pod.vault-internal:8200"
+                  VAULT_ADDR="$addr" vault status >/dev/null 2>&1
+                  # Exit code 2 means reachable and sealed.
+                  if [ "$?" = 2 ]; then
+                    if [ -s /unseal/key ]; then
+                      if VAULT_ADDR="$addr" vault operator unseal "$(cat /unseal/key)" >/dev/null 2>&1; then
+                        echo "$(date -u +%FT%TZ) unsealed $pod"
+                      else
+                        echo "$(date -u +%FT%TZ) unseal of $pod failed"
+                      fi
+                    else
+                      echo "$(date -u +%FT%TZ) $pod is sealed but Secret vault-unseal-key is missing"
+                    fi
+                  fi
+                done
+                sleep 10
+              done
+          env:
+            - {name: VAULT_PODS, value: "vault-0"}
+            - {name: HOME, value: /tmp}
+            - {name: SKIP_SETCAP, value: "true"}
+          volumeMounts:
+            - {name: unseal, mountPath: /unseal, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: unseal
+          secret:
+            secretName: vault-unseal-key
+            optional: true
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
