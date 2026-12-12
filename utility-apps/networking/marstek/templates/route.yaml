@@ -28,6 +28,14 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         upstream: {{ printf "%s:%v" .Values.upstream.address .Values.upstream.port | quote }}
     spec:
+      # Off the control plane: general-1-master-1 has 3.5 GiB and etcd needs the page cache.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
