@@ -2,15 +2,15 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/find-offer-fast-backend
   revision: 748fa5ce15598f2b3a70d6621671797746f07383
-  sourceCommit: 0e80fe775a171ff0e9e6086674967917cbfffad8
+  sourceCommit: fe14721557bbf5dde7a2cbc4109c5fb4db2eb52a
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/find-offer-fast-backend/actions/runs/49006436387
+  runUrl: https://github.com/anomaly51/find-offer-fast-backend/actions/runs/49035467551
   imageKeys:
   - images.api
 images:
   api:
     repository: harbor.internal.api-api-api.com/applications/find-offer-fast-api
-    tag: sha-0e80fe775a17@sha256:615837c0fea5793352ae80a404df5ec70a46668659e63f0f8914ff44c45502d5
+    tag: sha-fe14721557bb@sha256:b1136ff3270f99050339a521ff12ba85ef42e54c104e346a3fed9bab296f5d5e
   postgres:
     repository: docker.io/library/postgres
     tag: 17-alpine
