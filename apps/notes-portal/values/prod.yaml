@@ -2,19 +2,19 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/notes-portal
   revision: 60ff7bc09a71263558b83cf16d4ce08ea81bc094
-  sourceCommit: 143ed84f35a4afd81628103c84f2552884fdc89b
+  sourceCommit: 3b2b100ba7e14b1eb2d91846d0bcf557162a92b4
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/notes-portal/actions/runs/48890630091
+  runUrl: https://github.com/anomaly51/notes-portal/actions/runs/48918716793
   imageKeys:
   - image
   - images.transcription
 image:
   repository: harbor.internal.api-api-api.com/applications/notes-portal
-  tag: sha-143ed84f35a4@sha256:3780a25dfac82dca668ce359b43c43732b6c63f793a0bc30c6e565af51f5e332
+  tag: sha-3b2b100ba7e1@sha256:b0eedd55b08855bf8e1c806c95cc9c2f19a1f1f1973fe6ac272e3376f1a2a823
 images:
   transcription:
     repository: harbor.internal.api-api-api.com/applications/notes-transcriber
-    tag: sha-143ed84f35a4@sha256:d147ea1ee8df5f81debece893713978210505d58151a8bb08d0acbe571a5667f
+    tag: sha-3b2b100ba7e1@sha256:2687f0c600053757801681e440bbb1395db148d485dce5e24cf695fec907f157
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 replicas: 1
 hostname: notes.api-api-api.com
