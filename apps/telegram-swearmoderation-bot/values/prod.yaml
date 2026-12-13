@@ -2,15 +2,15 @@ _release:
   policy: prod-only
   revision: e627f344be66623d0caf54b9f0fbbf6e2c0ce468
   sourceRepository: anomaly51/telegram-SwearModeration-bot
-  sourceCommit: 5151e9ee9178141e55aa7117735aac01f1239638
+  sourceCommit: eb6ba19619d9a85a8ab6186d29bc44ff13b5a9fa
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/telegram-SwearModeration-bot/actions/runs/43399956794
+  runUrl: https://github.com/anomaly51/telegram-SwearModeration-bot/actions/runs/49089889370
   imageKeys:
   - image
 replicas: 1
 image:
   repository: harbor.internal.api-api-api.com/applications/telegram-swearmoderation-bot
-  tag: sha-5151e9ee9178@sha256:89cead9405c3bb74d00006305f03f2db46691521021b708abe2366dd996300f4
+  tag: sha-eb6ba19619d9@sha256:d11da8fa4c1a9608cce55e19b7952e9ec955a7088331e4f3efc767bc5612e377
   pullPolicy: IfNotPresent
 resources:
   requests:
