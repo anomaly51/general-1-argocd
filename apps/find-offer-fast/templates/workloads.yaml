@@ -39,6 +39,12 @@ spec:
           imagePullPolicy: IfNotPresent
           ports: [{name: http, containerPort: 8000}]
           envFrom: [{secretRef: {name: find-offer-fast-env}}]
+          env:
+            # The in-app assistant: the owner's Claude subscription token, the same one Expenses
+            # uses. Both apps live in this namespace, so the token stays in one place in Vault.
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: expenses-env, key: CLAUDE_CODE_OAUTH_TOKEN, optional: true}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -62,7 +68,8 @@ spec:
         - name: photos
           persistentVolumeClaim: {claimName: find-offer-fast-photos}
         - name: tmp
-          emptyDir: {sizeLimit: 64Mi}
+          # The assistant keeps a throwaway home here for each answer.
+          emptyDir: {sizeLimit: 256Mi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
