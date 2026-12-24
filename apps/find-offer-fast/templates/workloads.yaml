@@ -45,11 +45,6 @@ spec:
             - name: CLAUDE_CODE_OAUTH_TOKEN
               valueFrom:
                 secretKeyRef: {name: expenses-env, key: CLAUDE_CODE_OAUTH_TOKEN, optional: true}
-            # Speech to text for the assistant's line: the owner's OpenAI key, the one the
-            # downloader bot already uses in this namespace.
-            - name: OPENAI_API_KEY
-              valueFrom:
-                secretKeyRef: {name: downloader-sloniara-bot-env, key: OPENAI_API_KEY, optional: true}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
