@@ -1,7 +1,7 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/atb-discounts-bot
-  revision: '0000000000000000000000000000000000000000'
+  revision: fc72f2aacc46292685697cfd6691cc733f0221d5
 replicas: 1
 image:
   repository: harbor.internal.api-api-api.com/applications/atb-discounts-bot
