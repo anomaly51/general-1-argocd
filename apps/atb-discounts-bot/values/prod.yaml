@@ -15,7 +15,7 @@ image:
 bot:
   checkTime: '10:00'
   timeZone: Europe/Kyiv
-  sendEnabled: false
+  sendEnabled: true
   sheetGid: '0'
 resources:
   requests:
