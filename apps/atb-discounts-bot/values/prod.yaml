@@ -1,0 +1,25 @@
+_release:
+  policy: prod-only
+  sourceRepository: anomaly51/atb-discounts-bot
+  revision: '0000000000000000000000000000000000000000'
+replicas: 1
+image:
+  repository: harbor.internal.api-api-api.com/applications/atb-discounts-bot
+  tag: bootstrap
+  pullPolicy: IfNotPresent
+bot:
+  checkTime: '10:00'
+  timeZone: Europe/Kyiv
+  sendEnabled: false
+  sheetGid: '0'
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+persistence:
+  storageClassName: nfs-csi
+  accessMode: ReadWriteOnce
+  size: 1Gi

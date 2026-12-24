@@ -1,0 +1,185 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: atb-discounts-bot
+  labels:
+    app.kubernetes.io/name: atb-discounts-bot
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: atb-discounts-bot
+  labels:
+    app.kubernetes.io/name: atb-discounts-bot
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: atb-discounts-bot
+    serviceAccount: atb-discounts-bot
+    audiences:
+      - vault
+    tokenExpirationSeconds: 600
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: atb-discounts-bot-env
+  labels:
+    app.kubernetes.io/name: atb-discounts-bot
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: atb-discounts-bot
+  mount: kv
+  type: kv-v2
+  path: apps/atb-discounts-bot
+  refreshAfter: 1m
+  destination:
+    create: true
+    name: atb-discounts-bot-env
+    transformation:
+      includes:
+        - ^(BOT_TOKEN|TELEGRAM_CHAT_ID|SHEET_ID)$
+  rolloutRestartTargets:
+    - kind: Deployment
+      name: atb-discounts-bot
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: atb-discounts-bot-registry
+  labels:
+    app.kubernetes.io/name: atb-discounts-bot
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: atb-discounts-bot
+  mount: kv
+  type: kv-v2
+  path: apps/registry
+  refreshAfter: 1h
+  destination:
+    create: true
+    name: atb-discounts-bot-registry
+    type: kubernetes.io/dockerconfigjson
+    transformation:
+      excludes:
+        - .*
+      templates:
+        .dockerconfigjson:
+          text: |
+            {"auths":{"harbor.internal.api-api-api.com":{"username":"{{ `{{ get .Secrets "username" }}` }}","password":"{{ `{{ get .Secrets "password" }}` }}"}}}
+  rolloutRestartTargets:
+    - kind: Deployment
+      name: atb-discounts-bot
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: atb-discounts-bot-data
+  labels:
+    app.kubernetes.io/name: atb-discounts-bot
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  accessModes:
+    - {{ .Values.persistence.accessMode }}
+  storageClassName: {{ .Values.persistence.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atb-discounts-bot
+  labels:
+    app.kubernetes.io/name: atb-discounts-bot
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: atb-discounts-bot
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atb-discounts-bot
+    spec:
+      serviceAccountName: atb-discounts-bot
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      imagePullSecrets:
+        - name: atb-discounts-bot-registry
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bot
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: DATA_DIR
+              value: /data
+            - name: CHECK_TIME
+              value: {{ .Values.bot.checkTime | quote }}
+            - name: TZ_NAME
+              value: {{ .Values.bot.timeZone | quote }}
+            - name: SEND_ENABLED
+              value: {{ .Values.bot.sendEnabled | quote }}
+            - name: SHEET_GID
+              value: {{ .Values.bot.sheetGid | quote }}
+          envFrom:
+            - secretRef:
+                name: atb-discounts-bot-env
+          # The service touches this file on every loop and before every page.
+          livenessProbe:
+            exec:
+              command: [sh, -c, 'test -n "$(find /tmp/heartbeat -mmin -30)"']
+            initialDelaySeconds: 60
+            periodSeconds: 300
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: atb-discounts-bot-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

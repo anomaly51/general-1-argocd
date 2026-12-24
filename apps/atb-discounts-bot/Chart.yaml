@@ -1,0 +1,5 @@
+apiVersion: v2
+name: atb-discounts-bot
+description: Daily ATB discount changes for a shopping list, sent to one Telegram group.
+type: application
+version: 0.1.0
