@@ -2,15 +2,15 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/atb-discounts-bot
   revision: fc72f2aacc46292685697cfd6691cc733f0221d5
-  sourceCommit: 5f6bc0be798a987073afc5b7d35ea7639566c284
+  sourceCommit: 695f3e2fe2e63bed57d39ca961e1d234872a9715
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/atb-discounts-bot/actions/runs/51668387721
+  runUrl: https://github.com/anomaly51/atb-discounts-bot/actions/runs/51675511616
   imageKeys:
   - image
 replicas: 1
 image:
   repository: harbor.internal.api-api-api.com/applications/atb-discounts-bot
-  tag: sha-5f6bc0be798a@sha256:6956ea018083fbf7eb2f29205c2afc499218c763fd192f33da5ba952ba593bda
+  tag: sha-695f3e2fe2e6@sha256:63de803106eb4de9c2303b440e751c5e8888f69820513628de63b64f23f43817
   pullPolicy: IfNotPresent
 bot:
   checkTime: '12:00'
