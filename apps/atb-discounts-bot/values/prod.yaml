@@ -13,7 +13,7 @@ image:
   tag: sha-5f6bc0be798a@sha256:6956ea018083fbf7eb2f29205c2afc499218c763fd192f33da5ba952ba593bda
   pullPolicy: IfNotPresent
 bot:
-  checkTime: '10:00'
+  checkTime: '12:00'
   timeZone: Europe/Kyiv
   sendEnabled: true
   sheetGid: '0'
@@ -23,7 +23,7 @@ resources:
     memory: 64Mi
   limits:
     cpu: 500m
-    memory: 256Mi
+    memory: 512Mi
 persistence:
   storageClassName: nfs-csi
   accessMode: ReadWriteOnce
