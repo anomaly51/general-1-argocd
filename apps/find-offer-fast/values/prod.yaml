@@ -1,7 +1,7 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/find-offer-fast-backend
-  revision: dcbbae17789f50234a95db9503cc6e11dc88914f
+  revision: 3408e0d309afa19465f0e08db5bc3e16e1373bf9
   sourceCommit: e52804e43890c1b356cf010fe78d9960e5106552
   sourceBranch: main
   runUrl: https://github.com/anomaly51/find-offer-fast-backend/actions/runs/51686778660
