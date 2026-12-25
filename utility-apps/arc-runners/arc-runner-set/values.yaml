@@ -43,7 +43,7 @@ gha-runner-scale-set:
         kubernetes.io/hostname: general-1-worker-2
       initContainers:
         - name: init-dind-externals
-          image: ghcr.io/actions/actions-runner:2.337.0@sha256:5036480998280bb21e32ade9fe1b02b493861ac314b62ba1aea320b94f56ec97
+          image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
           command: [cp, -r, /home/runner/externals/., /home/runner/tmpDir/]
           resources:
             requests:
@@ -93,7 +93,7 @@ gha-runner-scale-set:
               mountPath: /var/lib/docker
       containers:
         - name: runner
-          image: ghcr.io/actions/actions-runner:2.337.0@sha256:5036480998280bb21e32ade9fe1b02b493861ac314b62ba1aea320b94f56ec97
+          image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
           command: [/home/runner/run.sh]
           env:
             - name: DOCKER_HOST
