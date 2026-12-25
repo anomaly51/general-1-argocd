@@ -3,6 +3,7 @@
 Native Android backend: FastAPI/Python 3.12, PostgreSQL 17 and Redis 7.4.
 
 - API: https://fof-api.api-api-api.com
+- Demo: https://fof-demo.api-api-api.com — a separate API process and database (`fof_demo`) with invented people; sign-in by persona. The database is made anew at a restart once it is a week old.
 - Source: https://github.com/anomaly51/find-offer-fast-backend
 - Google Cloud: fof-mobile-20261130 (catprogrammer.vlad@gmail.com)
 - Vault: kv/apps/find-offer-fast/env, synchronized by VSO.

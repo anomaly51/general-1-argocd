@@ -24,6 +24,17 @@ vault:
   envPath: apps/find-offer-fast/env
   refreshAfter: 1m
 hostname: fof-api.api-api-api.com
+demo:
+  enabled: true
+  hostname: fof-demo.api-api-api.com
+  refreshDays: 7
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
 storage:
   className: nfs-csi
   postgresSize: 5Gi

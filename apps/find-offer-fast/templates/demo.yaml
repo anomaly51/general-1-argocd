@@ -1,0 +1,138 @@
+{{- with .Values.demo }}
+{{- if .enabled }}
+# A standing demo for trying the app: its own API process, its own database (fof_demo) in the
+# same PostgreSQL, its own address. Sign-in is by persona and needs no Google account, so it
+# holds invented people only and gets neither the assistant's token nor the photo volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: find-offer-fast-demo-api
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: find-offer-fast-demo-api}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: find-offer-fast-demo-api
+        app.kubernetes.io/part-of: find-offer-fast
+    spec:
+      serviceAccountName: find-offer-fast
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: find-offer-fast-registry}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      initContainers:
+        # Creates the demo database, and makes it anew when its invented week has gone stale,
+        # so a restart is also the way to reset the demo.
+        - name: prepare
+          image: "{{ $.Values.images.api.repository }}:{{ $.Values.images.api.tag }}"
+          command: [sh, -ec]
+          args:
+            - |
+              export FOF_DATABASE_URL="${FOF_DATABASE_URL%/*}/fof_demo"
+              python -c '
+              import datetime, os
+              import psycopg
+              from sqlalchemy.engine import make_url
+              url = make_url(os.environ["FOF_DATABASE_URL"])
+              name, days = url.database, int(os.environ["DEMO_REFRESH_DAYS"])
+              assert name == "fof_demo", name
+              admin = url.set(drivername="postgresql", database="postgres").render_as_string(hide_password=False)
+              today = datetime.date.today()
+              with psycopg.connect(admin, autocommit=True) as c:
+                  row = c.execute("SELECT shobj_description(oid, %s) FROM pg_database WHERE datname = %s", ("pg_database", name)).fetchone()
+                  fresh = False
+                  if row:
+                      try:
+                          fresh = (today - datetime.date.fromisoformat(row[0] or "")).days < days
+                      except ValueError:
+                          pass
+                      if not fresh:
+                          c.execute("DROP DATABASE fof_demo WITH (FORCE)")
+                  if not fresh:
+                      c.execute("CREATE DATABASE fof_demo OWNER " + url.username)
+                      c.execute("COMMENT ON DATABASE fof_demo IS " + chr(39) + today.isoformat() + chr(39))
+                  print("demo database", "kept" if fresh else "made anew")
+              '
+              exec alembic upgrade head
+          envFrom: [{secretRef: {name: find-offer-fast-env}}]
+          env: &demoEnv
+            - {name: FOF_APP_ENV, value: development}
+            - {name: FOF_DEMO_MODE, value: "true"}
+            - {name: FOF_REDIS_URL, value: ""}
+            - {name: FOF_FCM_ENABLED, value: "false"}
+            - {name: DEMO_REFRESH_DAYS, value: {{ .refreshDays | default 7 | quote }}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          resources: {{ .resources | toJson }}
+      containers:
+        - name: api
+          image: "{{ $.Values.images.api.repository }}:{{ $.Values.images.api.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: [sh, -ec]
+          args:
+            - |
+              export FOF_DATABASE_URL="${FOF_DATABASE_URL%/*}/fof_demo"
+              exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+          ports: [{name: http, containerPort: 8000}]
+          envFrom: [{secretRef: {name: find-offer-fast-env}}]
+          env: *demoEnv
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet: {path: /health/live, port: http}
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 15
+          resources: {{ .resources | toJson }}
+          volumeMounts:
+            - {name: photos, mountPath: /data/photos}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        # Demo uploads are throwaway and never touch the real photo volume.
+        - name: photos
+          emptyDir: {sizeLimit: 256Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: find-offer-fast-demo-api
+spec:
+  selector:
+    app.kubernetes.io/name: find-offer-fast-demo-api
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: find-offer-fast-demo
+spec:
+  parentRefs:
+    - {name: public, namespace: networking, sectionName: https}
+  hostnames:
+    - {{ .hostname | quote }}
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - {name: find-offer-fast-demo-api, port: 8000}
+{{- end }}
+{{- end }}
