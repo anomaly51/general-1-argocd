@@ -37,6 +37,9 @@ gha-runner-scale-set:
     metadata:
       labels:
         ci.api-api-api.com/buildkit-client: "true"
+      annotations:
+        # Follows the image below. ARC leaves a set it has marked outdated only when the spec changes once more.
+        ci.api-api-api.com/runner-version: "2.339.1"
     spec:
       automountServiceAccountToken: false
       nodeSelector:
