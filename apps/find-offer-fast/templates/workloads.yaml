@@ -45,6 +45,11 @@ spec:
             - name: CLAUDE_CODE_OAUTH_TOKEN
               valueFrom:
                 secretKeyRef: {name: expenses-env, key: CLAUDE_CODE_OAUTH_TOKEN, optional: true}
+            # Speech to text: an OpenAI key in this app's own Vault path, when there is one.
+            # Without it the API says so in /config and the phone listens by itself.
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: {name: find-offer-fast-env, key: OPENAI_API_KEY, optional: true}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
