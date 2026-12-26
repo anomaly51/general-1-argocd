@@ -23,6 +23,12 @@ spec:
             nodeSelectorTerms:
               - matchExpressions:
                   - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+          # worker-3 is nearly full: the build cache and the registry live there, and this image is about 1 GB.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: NotIn, values: [general-1-worker-3]}
       imagePullSecrets: [{name: expenses-registry}]
       terminationGracePeriodSeconds: 30
       securityContext:
