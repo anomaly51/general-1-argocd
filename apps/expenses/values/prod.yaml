@@ -1,7 +1,7 @@
 _release:
   policy: prod-only
   sourceRepository: anomaly51/expenses
-  revision: 52b3cc77d49a82623c46bb7e30dba99954a0fb7e
+  revision: e428dd6c3b0e26f005ef2602f68c81d3e0314314
   sourceCommit: f1dada0ad1aa5c0bef6032438ee702c59fafcf37
   sourceBranch: main
   runUrl: https://github.com/anomaly51/expenses/actions/runs/51888461286
