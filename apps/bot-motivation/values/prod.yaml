@@ -2,15 +2,15 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/bot_motivation
   revision: ccd32793828376539a29048135f6069da9994d6e
-  sourceCommit: f6d31d32a0f917899c35038eb71dcf9e09baac49
+  sourceCommit: 9f8cc62859a97d4f5de46b9647b79c6253dde33a
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/bot_motivation/actions/runs/51995296815
+  runUrl: https://github.com/anomaly51/bot_motivation/actions/runs/52002572599
   imageKeys:
   - image
 replicas: 1
 image:
   repository: harbor.internal.api-api-api.com/applications/bot-motivation
-  tag: sha-f6d31d32a0f9@sha256:4e49d14c5ebfbe02aa285c6f120f3d51f3cfd6cc1d31461f71d3735dc8616d43
+  tag: sha-9f8cc62859a9@sha256:02549669214367dea26e8792bc06387d6b9eda1cd28f9aa75f67c3dce3b424f3
   pullPolicy: IfNotPresent
 registry:
   server: harbor.internal.api-api-api.com
