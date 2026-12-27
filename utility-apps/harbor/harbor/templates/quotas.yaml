@@ -1,0 +1,79 @@
+# The chart cannot set the limits of projects, so a job does it through Harbor's API after a sync.
+# The limits lie in a ConfigMap because Argo CD does not start a sync for a changed hook alone.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: harbor-quotas
+data:
+  QUOTAS: |
+    {{- range $project, $gib := .Values.quotas }}
+    {{ $project }} {{ $gib }}
+    {{- end }}
+  quotas.sh: |
+    {{- .Files.Get "files/quotas.sh" | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: harbor-quotas
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      # Next to Harbor's core, whose image has all the job needs: nothing new is pulled.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: harbor
+                  component: core
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: quotas
+          image: docker.io/goharbor/harbor-core:v{{ .Subcharts.harbor.Chart.AppVersion }}
+          command: [sh, /quotas/quotas.sh]
+          env:
+            - name: QUOTAS
+              valueFrom:
+                configMapKeyRef:
+                  name: harbor-quotas
+                  key: QUOTAS
+            - name: HARBOR_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: harbor-credentials
+                  key: HARBOR_ADMIN_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: script
+              mountPath: /quotas
+      volumes:
+        - name: script
+          configMap:
+            name: harbor-quotas
+            items:
+              - key: quotas.sh
+                path: quotas.sh

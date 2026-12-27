@@ -1,6 +1,11 @@
 route:
   hostname: harbor.internal.api-api-api.com
 
+# Storage limits of projects in GiB (templates/quotas.yaml). The images lie on the disk of general-1-worker-3,
+# which evicts pods below about 4.3 GB free: look at the free space before raising a limit.
+quotas:
+  applications: 22
+
 harbor:
   expose:
     type: clusterIP
