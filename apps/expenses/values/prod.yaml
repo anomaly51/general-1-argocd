@@ -2,14 +2,14 @@ _release:
   policy: prod-only
   sourceRepository: anomaly51/expenses
   revision: fcdd505e9387a53c7e31f8191ac059860ea480d8
-  sourceCommit: 45bd73aae668815f504f148adf9ed44890990d36
+  sourceCommit: 2201577ceef93151a3dff40af356e7799b5055b4
   sourceBranch: main
-  runUrl: https://github.com/anomaly51/expenses/actions/runs/52559742156
+  runUrl: https://github.com/anomaly51/expenses/actions/runs/52574289303
   imageKeys:
   - image
 image:
   repository: harbor.internal.api-api-api.com/applications/expenses
-  tag: sha-45bd73aae668@sha256:d178d216255898e77a429c7b555d7282bae8595163805e1633ff97dabbfe6a92
+  tag: sha-2201577ceef9@sha256:4f0b16a26aed9c64e274d7d4a2cd9af6d7d678c02c51e65787dec9db7ae368d1
 postgresImage: docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 replicas: 1
 hostname: expenses.api-api-api.com
